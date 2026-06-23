@@ -1,0 +1,127 @@
+<main class="shell">
+  <section class="summary">
+    <div>
+      <p class="eyebrow">Inventory Operations</p>
+      <h1>Finished goods sales and stock control</h1>
+    </div>
+    <div class="metrics">
+      <div>
+        <span>{{ finishedGoods.length }}</span>
+        <small>SKUs</small>
+      </div>
+      <div>
+        <span>{{ notifications.length }}</span>
+        <small>Alerts</small>
+      </div>
+    </div>
+  </section>
+
+  <section class="workspace">
+    <div class="main-column">
+      <form class="panel order-form" [formGroup]="form" (ngSubmit)="submit()">
+        <div class="panel-header">
+          <div>
+            <h2>Log sales order</h2>
+            <p>Stock is deducted when the sale posts successfully.</p>
+          </div>
+          <button type="button" class="secondary" (click)="addLine()">Add item</button>
+        </div>
+
+        <label>
+          Customer
+          <input type="text" formControlName="customerName" placeholder="Customer name">
+        </label>
+
+        <div formArrayName="items" class="lines">
+          <div class="line" *ngFor="let line of items.controls; let i = index" [formGroupName]="i">
+            <label>
+              Finished good
+              <select formControlName="finishedGoodId">
+                <option [ngValue]="null">Select item</option>
+                <option *ngFor="let good of finishedGoods" [ngValue]="good.id">
+                  {{ good.sku }} - {{ good.name }} ({{ good.availableStock }} left)
+                </option>
+              </select>
+            </label>
+            <label>
+              Quantity
+              <input type="number" min="1" formControlName="quantity">
+            </label>
+            <button type="button" class="icon-button" (click)="removeLine(i)" [disabled]="items.length === 1" title="Remove item">
+              X
+            </button>
+          </div>
+        </div>
+
+        <p class="success" *ngIf="statusMessage">{{ statusMessage }}</p>
+        <p class="error" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+        <button type="submit" class="primary" [disabled]="submitting">
+          {{ submitting ? 'Posting...' : 'Post sale' }}
+        </button>
+      </form>
+
+      <form class="panel manager-form" [formGroup]="itemForm" (ngSubmit)="addFinishedGood()">
+        <div class="panel-header">
+          <div>
+            <h2>Add finished good</h2>
+            <p>Manager setup for new sellable stock items.</p>
+          </div>
+        </div>
+
+        <div class="item-fields">
+          <label>
+            SKU
+            <input type="text" formControlName="sku" placeholder="FG-TABLE-004">
+          </label>
+          <label>
+            Name
+            <input type="text" formControlName="name" placeholder="Conference Table">
+          </label>
+          <label>
+            Opening stock
+            <input type="number" min="0" formControlName="availableStock">
+          </label>
+          <label>
+            Low-stock threshold
+            <input type="number" min="0" formControlName="reorderThreshold">
+          </label>
+        </div>
+
+        <p class="success" *ngIf="managerMessage">{{ managerMessage }}</p>
+        <p class="error" *ngIf="managerError">{{ managerError }}</p>
+
+        <button type="submit" class="primary" [disabled]="addingItem">
+          {{ addingItem ? 'Adding...' : 'Add item' }}
+        </button>
+      </form>
+    </div>
+
+    <aside class="panel alerts">
+      <div class="panel-header">
+        <div>
+          <h2>Manager alerts</h2>
+          <p>Async threshold checks after committed sales.</p>
+        </div>
+      </div>
+
+      <p class="empty" *ngIf="notifications.length === 0">No stock alerts yet.</p>
+      <article class="alert" *ngFor="let notification of notifications">
+        <strong>{{ notification.message }}</strong>
+        <time>{{ notification.createdAt | date:'short' }}</time>
+      </article>
+    </aside>
+  </section>
+
+  <section class="stock-grid">
+    <article class="stock-card" *ngFor="let good of finishedGoods" [class.low]="good.lowStockFlag">
+      <div>
+        <span class="sku">{{ good.sku }}</span>
+        <h3>{{ good.name }}</h3>
+      </div>
+      <strong>{{ good.availableStock }}</strong>
+      <p>Threshold {{ good.reorderThreshold }}</p>
+      <span class="badge">{{ stockLabel(good) }}</span>
+    </article>
+  </section>
+</main>
